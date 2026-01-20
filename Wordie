@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Wordie - Trump Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial Black', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a365d 0%, #c53030 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: #fff;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            gap: 5px;
+            margin-bottom: 30px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+        }
+
+        .tile {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid #d1d5db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: white;
+            transition: all 0.3s;
+        }
+
+        .tile.filled {
+            border-color: #6b7280;
+            animation: pop 0.1s;
+        }
+
+        .tile.correct {
+            background: #2c5f2d;
+            color: white;
+            border-color: #2c5f2d;
+        }
+
+        .tile.present {
+            background: #b58a28;
+            color: white;
+            border-color: #b58a28;
+        }
+
+        .tile.absent {
+            background: #4b5563;
+            color: white;
+            border-color: #4b5563;
+        }
+
+        @keyframes pop {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .input-container {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        #guess-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-align: center;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            background: white;
+        }
+
+        #guess-input:focus {
+            outline: none;
+            border-color: #c53030;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 15px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        #submit-btn {
+            background: #2c5f2d;
+            color: white;
+        }
+
+        #submit-btn:hover {
+            background: #1f4620;
+        }
+
+        #clear-btn {
+            background: #d1d5db;
+            color: #1f2937;
+        }
+
+        #hint-btn {
+            background: #ffd700;
+            color: #1f2937;
+            font-weight: bold;
+        }
+
+        #hint-btn:hover {
+            background: #e6c200;
+        }
+
+        .message {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            min-height: 30px;
+        }
+
+        .message.win {
+            color: #2c5f2d;
+        }
+
+        .message.lose {
+            color: #c53030;
+        }
+
+        .trump-quote {
+            background: #ffd700;
+            border: 3px solid #c53030;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            text-align: center;
+            font-style: italic;
+            font-weight: bold;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .dancing-trump {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .dancing-trump img {
+            width: 200px;
+            height: auto;
+            animation: dance 0.5s infinite;
+        }
+
+        @keyframes dance {
+            0%, 100% { transform: rotate(-5deg) translateY(0); }
+            25% { transform: rotate(5deg) translateY(-10px); }
+            50% { transform: rotate(-5deg) translateY(0); }
+            75% { transform: rotate(5deg) translateY(-10px); }
+        }
+
+        .victory-message {
+            display: none;
+            background: linear-gradient(45deg, #ffd700, #ff6b35);
+            border: 4px solid #c53030;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            text-align: center;
+            animation: pulse 1s infinite;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .victory-message h2 {
+            font-size: 1.8em;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            margin-bottom: 15px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+
+        .victory-message p {
+            font-size: 1.1em;
+            color: #1f2937;
+            font-weight: bold;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🇺🇸 DAILY WORDIE - TRUMP EDITION 🇺🇸</h1>
+        <p>Make Word Games Great Again!</p>
+        <p style="font-size: 1em; color: #ffd700; margin-top: 10px;">Wordie of the day: <span id="current-date"></span></p>
+    </div>
+
+    <div class="game-container">
+        <div class="board" id="board"></div>
+        
+        <div class="input-container">
+            <input 
+                type="text" 
+                id="guess-input" 
+                maxlength="5" 
+                placeholder="Type your guess..."
+                autocomplete="off"
+                autocapitalize="characters"
+            >
+            <div class="button-container">
+                <button id="hint-btn" class="action-btn">🔊 Hint</button>
+                <button id="clear-btn" class="action-btn">Clear</button>
+                <button id="submit-btn" class="action-btn">Submit</button>
+            </div>
+        </div>
+        
+        <div class="message" id="message"></div>
+        
+        <div class="victory-message" id="victory">
+            <h2>🎉 TREMENDOUS VICTORY! 🎉</h2>
+            <p>You're a WINNER! The best word-guesser, maybe ever!</p>
+        </div>
+
+        <div class="dancing-trump" id="dancing-trump">
+            <img src="https://media1.giphy.com/media/FbiL9rsmZN3ib2JSGo/200.webp" alt="Dancing Trump">
+        </div>
+        
+        <div class="trump-quote" id="quote" style="display: none;"></div>
+    </div>
+
+    <script>
+        const answer = 'CHINA';
+        const maxGuesses = 6;
+        let currentRow = 0;
+        let gameOver = false;
+        const guesses = [];
+
+        // Set today's date
+        const today = new Date();
+        const dateString = today.toLocaleDateString('en-US', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+        document.getElementById('current-date').textContent = dateString;
+
+        const trumpQuotes = [
+            "TREMENDOUS! Nobody plays word games better than you, believe me!",
+            "You got it! This is YUGE! The best player, maybe ever!",
+            "FANTASTIC! You're a winner, just like me!",
+            "Incredible! You solved it bigly!",
+            "You're fired... up with success! Great job!",
+            "Sad! Even Sleepy Joe couldn't get this one. But you did!"
+        ];
+
+        const inputEl = document.getElementById('guess-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const hintBtn = document.getElementById('hint-btn');
+
+        // Audio element for Trump saying "China"
+        let hintAudio = new Audio('https://raw.githubusercontent.com/renandincer/libtrump/master/china.mp3');
+        hintAudio.volume = 0.8;
+
+        function createBoard() {
+            const board = document.getElementById('board');
+            for (let i = 0; i < maxGuesses; i++) {
+                const row = document.createElement('div');
+                row.className = 'row';
+                for (let j = 0; j < 5; j++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'tile';
+                    tile.id = `tile-${i}-${j}`;
+                    row.appendChild(tile);
+                }
+                board.appendChild(row);
+            }
+        }
+
+        function createKeyboard() {
+            // Auto-focus the input
+            inputEl.focus();
+            
+            // Handle input changes to update the board in real-time
+            inputEl.addEventListener('input', (e) => {
+                e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
+                updateBoard();
+            });
+
+            // Handle Enter key
+            inputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitGuess();
+                }
+            });
+
+            submitBtn.addEventListener('click', submitGuess);
+            clearBtn.addEventListener('click', () => {
+                inputEl.value = '';
+                updateBoard();
+                inputEl.focus();
+            });
+
+            hintBtn.addEventListener('click', playHint);
+        }
+
+        function playHint() {
+            // Reset audio to beginning and play
+            hintAudio.currentTime = 0;
+            hintAudio.play()
+                .then(() => {
+                    showMessage('🔊 Playing Trump audio hint!');
+                })
+                .catch(error => {
+                    console.log('Audio error:', error);
+                    showMessage('🇨🇳 Hint: Think about what Trump talks about a lot!');
+                });
+        }
+
+        function updateBoard() {
+            const currentGuess = inputEl.value;
+            for (let i = 0; i < 5; i++) {
+                const tile = document.getElementById(`tile-${currentRow}-${i}`);
+                tile.textContent = currentGuess[i] || '';
+                tile.className = currentGuess[i] ? 'tile filled' : 'tile';
+            }
+        }
+
+        function submitGuess() {
+            const currentGuess = inputEl.value.toUpperCase();
+            
+            if (currentGuess.length !== 5) {
+                showMessage('Word must be 5 letters!');
+                return;
+            }
+
+            const result = checkGuess(currentGuess);
+            updateTiles(result);
+            guesses.push(currentGuess);
+
+            if (currentGuess === answer) {
+                gameOver = true;
+                inputEl.disabled = true;
+                submitBtn.disabled = true;
+                setTimeout(() => {
+                    showWinScreen();
+                }, 1500);
+            } else if (currentRow === maxGuesses - 1) {
+                gameOver = true;
+                inputEl.disabled = true;
+                submitBtn.disabled = true;
+                setTimeout(() => {
+                    showMessage(`Game Over! The word was ${answer}`, 'lose');
+                    document.getElementById('quote').textContent = 'Not everyone can be a winner. Try again!';
+                    document.getElementById('quote').style.display = 'block';
+                }, 1500);
+            } else {
+                currentRow++;
+                inputEl.value = '';
+                updateBoard();
+                inputEl.focus();
+            }
+        }
+
+        function showWinScreen() {
+            // Show victory message
+            document.getElementById('victory').style.display = 'block';
+            
+            // Show dancing Trump
+            document.getElementById('dancing-trump').style.display = 'block';
+            
+            // Show quote
+            const quote = trumpQuotes[Math.floor(Math.random() * trumpQuotes.length)];
+            document.getElementById('quote').textContent = quote;
+            document.getElementById('quote').style.display = 'block';
+        }
+
+        function checkGuess(guess) {
+            const result = [];
+            const answerArr = answer.split('');
+            const guessArr = guess.split('');
+            
+            for (let i = 0; i < 5; i++) {
+                if (guessArr[i] === answerArr[i]) {
+                    result[i] = 'correct';
+                    answerArr[i] = null;
+                }
+            }
+            
+            for (let i = 0; i < 5; i++) {
+                if (result[i]) continue;
+                
+                const index = answerArr.indexOf(guessArr[i]);
+                if (index !== -1) {
+                    result[i] = 'present';
+                    answerArr[index] = null;
+                } else {
+                    result[i] = 'absent';
+                }
+            }
+            
+            return result;
+        }
+
+        function updateTiles(result) {
+            for (let i = 0; i < 5; i++) {
+                const tile = document.getElementById(`tile-${currentRow}-${i}`);
+                setTimeout(() => {
+                    tile.className = `tile ${result[i]}`;
+                }, i * 200);
+            }
+        }
+
+        function showMessage(text, type = '') {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${type}`;
+            if (!type) {
+                setTimeout(() => {
+                    messageEl.textContent = '';
+                }, 2000);
+            }
+        }
+
+        createBoard();
+        createKeyboard();
+    </script>
+</body>
+</html>
